@@ -111,7 +111,7 @@ button.danger{color:var(--err)}
       <h2>Cliente e andamento do cadastro</h2>
       <div class="grid" id="g-cli"></div>
       <div id="st-hist" class="sub" style="margin:10px 0 0;font-size:13px"></div>
-      <div class="row" style="margin-top:12px"><button class="p" id="b-save">Salvar no banco de cadastros</button></div>
+      <div class="row" style="margin-top:12px"><button class="p" id="b-save">Salvar agora</button></div>
     </div>
     <div class="card">
       <h2>Progresso da conferência</h2>
@@ -348,7 +348,7 @@ function progress(){
 }
 document.addEventListener("input", e=>{
   const k = e.target.dataset && e.target.dataset.in;
-  if (k && current) current[k] = e.target.value;
+  if (k && current){ current[k] = e.target.value; scheduleSave(); }
 });
 document.addEventListener("change", e=>{
   const k = e.target.dataset && e.target.dataset.chk;
@@ -356,6 +356,7 @@ document.addEventListener("change", e=>{
   e.target.checked ? checked.add(k) : checked.delete(k);
   e.target.closest(".f").classList.toggle("done", e.target.checked);
   progress();
+  if (current){ current.conferidos = [...checked]; scheduleSave(); }
 });
 
 /* ---------- Ações ---------- */
@@ -363,7 +364,7 @@ function setStatus(t, cls){ const s=$("status"); s.textContent=t||""; s.classNam
 async function run(){
   const c = cleanCnpj($("cnpj").value);
   if (!validCnpj(c)) { setStatus("CNPJ inválido: confira os dígitos (o dígito verificador não bate).", "err"); return; }
-  $("go").disabled = true; setStatus("Consultando…");
+  flushSave(); $("go").disabled = true; setStatus("Consultando…");
   try{
     const {d, raw, notes} = await consulta(c);
     if (!d){ setStatus((notes.join(" ")||"Não foi possível obter os dados agora.")+" Tente de novo em instantes.", "err"); return; }
@@ -374,7 +375,7 @@ async function run(){
       const home = current.ies.find(i=>i.uf===current.uf); if (home) current.ie = home.numero;
     }
     const ex = mergeExisting(c); if (ex) notes.push(ex);
-    checked.clear(); render();
+    checked.clear(); (current.conferidos||[]).forEach(k=>checked.add(k)); render();
     $("raw").textContent = JSON.stringify(raw, null, 2);
     $("out").classList.remove("hide");
     setStatus(notes.length ? notes.join(" ") : "Dados carregados.", notes.length ? "warn" : "ok");
@@ -407,7 +408,7 @@ const csvCell = v => `"${String(v??"").replace(/"/g,'""')}"`;
 $("go").onclick = run;
 $("cnpj").addEventListener("keydown", e=>{ if(e.key==="Enter") run(); });
 $("cnpj").addEventListener("input", e=>{ e.target.value = maskInput(e.target.value); });
-$("clear").onclick = ()=>{ $("cnpj").value=""; $("out").classList.add("hide"); current=null; setStatus(""); $("cnpj").focus(); };
+$("clear").onclick = ()=>{ flushSave(); $("cnpj").value=""; $("out").classList.add("hide"); current=null; setStatus(""); $("cnpj").focus(); };
 $("hist").addEventListener("click", e=>{ const h=e.target.dataset && e.target.dataset.h; if(h){ $("cnpj").value=maskInput(h); run(); }});
 $("savekey").onclick = ()=>{ try{ localStorage.setItem("cnpja_key", $("key").value.trim()); setStatus($("key").value.trim() ? "Chave salva neste navegador." : "Chave removida.", "ok"); }catch(e){ setStatus("Não foi possível salvar a chave.", "err"); } };
 $("b-json").onclick = ()=>{ if(current) download(`cnpj-${cleanCnpj(current.cnpj)}.json`, JSON.stringify(exportObj(),null,2), "application/json"); };
@@ -440,30 +441,39 @@ function renderCliente(){
     + `<div class="f"><label><span>Status do cadastro</span></label><select data-in="status">${STATUS.map(s=>`<option${current.status===s?" selected":""}>${s}</option>`).join("")}</select></div>`
     + `<div class="f full"><label><span>Retorno da empresa / motivo</span></label><input type="text" value="${esc(current.motivo||"")}" data-in="motivo" placeholder="Ex.: aprovado com limite X; negado por pendência Y"></div>`
     + `<div class="f full"><label><span>Observações</span></label><input type="text" value="${esc(current.obs||"")}" data-in="obs"></div>`;
-  const r = db.find(x=>x.id===cleanCnpj(current.cnpj));
-  $("st-hist").innerHTML = r && r.hist.length
-    ? "Histórico: " + r.hist.map(h=>`<span class="st ${esc(h.s)}">${esc(h.s)}</span> ${esc(fmtDt(h.d))}${h.m?" – "+esc(h.m):""}`).join(" → ")
-    : "Ainda não salvo no banco.";
+  setSaveNote(true);
+}
+function setSaveNote(ok){
+  if(!current) return;
+  const saved = db.some(r=>r.id===cleanCnpj(current.cnpj));
+  $("st-hist").textContent = ok===false ? "⚠ Não consegui gravar neste navegador. Baixe o backup agora." : saved ? "✓ Salvo. Qualquer alteração é salva automaticamente." : "Qualquer alteração que você fizer será salva automaticamente.";
 }
 function mergeExisting(c){
   const r = db.find(x=>x.id===c);
   if (!r) return "";
-  for (const k of ["clienteNome","clienteTel","clienteZap","obs","motivo","status","email","im","ie"]) if (r.dados[k]) current[k] = r.dados[k];
+  for (const k of ["clienteNome","clienteTel","clienteZap","obs","motivo","status","email","im","ie","conferidos"]) if (r.dados[k]) current[k] = r.dados[k];
   return `Este CNPJ já está no banco (status: ${r.status}). Dados do cliente e inscrições preenchidas por você foram mantidos.`;
 }
-function saveCadastro(){
+function saveCadastro(auto){
   if (!current) return;
   const key = cleanCnpj(current.cnpj);
-  if (!current.clienteNome && !current.clienteTel && !current.clienteZap && !confirm("Nenhum dado do cliente foi preenchido. Salvar assim mesmo?")) return;
   let rec = db.find(r=>r.id===key);
-  const st = current.status || "Pendente", mot = current.motivo || "";
-  if (!rec){ rec = {id:key, criado:nowIso(), hist:[]}; db.unshift(rec); }
-  const last = rec.hist[rec.hist.length-1];
-  if (!last || last.s!==st || (last.m||"")!==mot) rec.hist.push({s:st, d:nowIso(), m:mot});
-  rec.atualizado = nowIso(); rec.status = st; rec.dados = JSON.parse(JSON.stringify(current));
-  const ok = persist(); renderDb(); renderCliente();
-  setStatus(ok ? `Cadastro salvo. ${db.length} no banco.` : "Salvo só nesta sessão: o navegador não deixou gravar. Baixe o backup.", ok ? "ok" : "err");
+  if (!rec){ rec = {id:key}; db.unshift(rec); }
+  rec.atualizado = nowIso(); rec.status = current.status || "Pendente";
+  rec.dados = JSON.parse(JSON.stringify(current)); rec.dados.conferidos = [...checked];
+  delete rec.hist; delete rec.criado;
+  const ok = persist(); renderDb(); setSaveNote(ok);
+  if (!auto) setStatus(ok ? `Cadastro salvo. ${db.length} no banco.` : "Salvo só nesta sessão: o navegador não deixou gravar. Baixe o backup.", ok ? "ok" : "err");
 }
+let saveTimer = null;
+function scheduleSave(){
+  if (!current || !validCnpj(current.cnpj)) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ saveTimer = null; saveCadastro(true); }, 400);
+}
+function flushSave(){ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; saveCadastro(true); } }
+window.addEventListener("pagehide", flushSave);
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden) flushSave(); });
 function rowMatches(r){
   if (fStatus!=="Todos" && r.status!==fStatus) return false;
   if (!fText) return true;
@@ -477,7 +487,7 @@ function renderDb(){
   const rows = db.filter(rowMatches).sort((a,b)=>String(b.atualizado).localeCompare(String(a.atualizado)));
   $("dbt").innerHTML = rows.length
     ? `<tr><th>Empresa</th><th>Cliente</th><th>Contato</th><th>IE / IM</th><th>Status</th><th></th></tr>` + rows.map(r=>{
-        const d = r.dados, last = r.hist[r.hist.length-1]||{};
+        const d = r.dados;
         const wa = d.clienteZap ? `<a href="https://wa.me/${waNum(d.clienteZap)}" target="_blank" rel="noopener">WhatsApp ${esc(d.clienteZap)}</a>` : "";
         return `<tr>
           <td><b>${esc(d.razao||"")}</b><small>${esc(fmtCnpj(r.id))} · ${esc(d.municipio||"")}${d.uf?"/"+esc(d.uf):""}</small></td>
@@ -485,7 +495,7 @@ function renderDb(){
           <td>${d.clienteTel?esc(d.clienteTel):""}<small>${wa}</small></td>
           <td>${esc(d.ie||"–")}<small>IM: ${esc(d.im||"–")}</small></td>
           <td><select data-st="${esc(r.id)}">${STATUS.map(s=>`<option${r.status===s?" selected":""}>${s}</option>`).join("")}</select>
-              <small>${esc(fmtDt(last.d))}${last.m?" – "+esc(last.m):""}</small></td>
+              <small>${esc(d.motivo||"")}</small></td>
           <td><button class="sm" data-open="${esc(r.id)}">Abrir</button><button class="sm danger" data-del="${esc(r.id)}">Excluir</button></td></tr>`;
       }).join("")
     : `<tr><td>${db.length ? "Nada encontrado com esse filtro." : "Nenhum cadastro salvo ainda. Faça uma consulta e clique em “Salvar no banco de cadastros”."}</td></tr>`;
@@ -500,7 +510,7 @@ function showTab(t){
 }
 function openRec(id){
   const r = db.find(x=>x.id===id); if (!r) return;
-  current = JSON.parse(JSON.stringify(r.dados)); checked.clear();
+  flushSave(); current = JSON.parse(JSON.stringify(r.dados)); checked.clear(); (current.conferidos||[]).forEach(k=>checked.add(k));
   $("cnpj").value = maskInput(id); render();
   $("raw").textContent = "(carregado do banco; clique em Consultar para atualizar os dados da Receita)";
   $("out").classList.remove("hide"); showTab("new");
@@ -517,16 +527,15 @@ function mergeImport(list){
   return {add, upd};
 }
 function dbCsv(){
-  const cols = ["CNPJ","Razão social","Nome fantasia","Status","Data do status","Retorno / motivo","Cliente","Telefone","WhatsApp","E-mail","Inscrição estadual","Inscrição municipal","Município","UF","Logradouro","Número","CEP","Observações","Criado em","Atualizado em","Histórico de status"];
+  const cols = ["CNPJ","Razão social","Nome fantasia","Status","Retorno / motivo","Cliente","Telefone","WhatsApp","E-mail","Inscrição estadual","Inscrição municipal","Município","UF","Logradouro","Número","CEP","Observações"];
   const lines = db.map(r=>{
-    const d = r.dados, last = r.hist[r.hist.length-1]||{};
-    return [fmtCnpj(r.id), d.razao, d.fantasia, r.status, fmtDt(last.d), last.m||"", d.clienteNome, d.clienteTel, d.clienteZap, d.email, d.ie, d.im, d.municipio, d.uf, d.logradouro, d.numero, d.cep, d.obs, fmtDt(r.criado), fmtDt(r.atualizado),
-      r.hist.map(h=>`${h.s} ${fmtDt(h.d)}${h.m?" ("+h.m+")":""}`).join(" > ")].map(csvCell).join(";");
+    const d = r.dados;
+    return [fmtCnpj(r.id), d.razao, d.fantasia, r.status, d.motivo||"", d.clienteNome, d.clienteTel, d.clienteZap, d.email, d.ie, d.im, d.municipio, d.uf, d.logradouro, d.numero, d.cep, d.obs].map(csvCell).join(";");
   });
   return "﻿" + cols.map(csvCell).join(";") + "\n" + lines.join("\n");
 }
 const stamp = () => new Date().toISOString().slice(0,10);
-$("b-save").onclick = saveCadastro;
+$("b-save").onclick = ()=>saveCadastro(false);
 document.querySelector(".tabs").addEventListener("click", e=>{ const t = e.target.dataset && e.target.dataset.tab; if (t) showTab(t); });
 $("q").addEventListener("input", e=>{ fText = e.target.value; renderDb(); });
 $("chips").addEventListener("click", e=>{ const s = e.target.dataset && e.target.dataset.fs; if (s){ fStatus = s; renderDb(); } });
@@ -544,7 +553,7 @@ $("dbt").addEventListener("change", e=>{
   const id = e.target.dataset && e.target.dataset.st; if (!id) return;
   const r = db.find(x=>x.id===id); if (!r) return;
   r.status = e.target.value; r.dados.status = r.status;
-  r.hist.push({s:r.status, d:nowIso(), m:""}); r.atualizado = nowIso();
+  r.atualizado = nowIso();
   persist(); renderDb();
 });
 $("bk-json").onclick = ()=>{
