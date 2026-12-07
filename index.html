@@ -98,6 +98,7 @@ button.cp.ok{color:var(--ok);border-color:var(--ok)}
         <input type="email" id="sync-email" placeholder="E-mail" autocomplete="username" style="flex:1 1 180px;width:auto" required>
         <input type="password" id="sync-pass" placeholder="Senha" autocomplete="current-password" style="flex:1 1 140px;width:auto" required>
         <button class="p" type="submit">Entrar</button>
+        <button id="sync-new" type="button">Criar conta</button>
       </form>
     </div>
     <div id="sync-in" class="hide" style="gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
@@ -708,6 +709,12 @@ if (cfg) {
     e.preventDefault(); err("");
     try { await A.signInWithEmailAndPassword(auth, $("sync-email").value.trim(), $("sync-pass").value); $("sync-pass").value = ""; }
     catch(ex) { err("Não consegui entrar: e-mail ou senha incorretos."); }
+  };
+  $("sync-new").onclick = async () => {
+    err(""); const em = $("sync-email").value.trim(), pw = $("sync-pass").value;
+    if (!em || pw.length < 6) { err("Preencha e-mail e uma senha de pelo menos 6 caracteres."); return; }
+    try { await A.createUserWithEmailAndPassword(auth, em, pw); $("sync-pass").value = ""; }
+    catch(ex) { err(ex.code === "auth/email-already-in-use" ? "Esse e-mail já tem conta: use Entrar." : "Não consegui criar a conta: " + ex.code); }
   };
   $("sync-exit").onclick = () => A.signOut(auth);
 }
