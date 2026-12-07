@@ -62,6 +62,9 @@ a{color:var(--ac)}
 #dbt td small{display:block;color:var(--mut)}
 button.sm{padding:3px 9px;font-size:12px;margin:0 4px 4px 0}
 button.danger{color:var(--err)}
+.rt{display:flex;gap:8px;align-items:center}
+button.cp{padding:1px 8px;font-size:11px;border-radius:6px;color:var(--mut);margin-left:6px}
+button.cp.ok{color:var(--ok);border-color:var(--ok)}
 .hide{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -317,7 +320,7 @@ function fieldHtml(k, label, flag){
   const full = flag===1 ? " full" : "";
   const type = flag==="email" ? "email" : "text";
   return `<div class="f${full}${checked.has(k)?" done":""}" data-k="${k}">
-    <label><span>${esc(label)}</span><span class="chk"><input type="checkbox" ${checked.has(k)?"checked":""} data-chk="${k}"> conferido</span></label>
+    <label><span>${esc(label)}</span><span class="rt"><button type="button" class="cp" data-cp="${k}">copiar</button><span class="chk"><input type="checkbox" ${checked.has(k)?"checked":""} data-chk="${k}"> conferido</span></span></label>
     <input type="${type}" value="${esc(v)}" data-in="${k}"></div>`;
 }
 function render(){
@@ -325,7 +328,7 @@ function render(){
   for (const [gid, list] of Object.entries(FIELDS)) $(gid).innerHTML = list.map(([k,l,f])=>fieldHtml(k,l,f)).join("");
   const ies = current.ies||[];
   $("ie-list").innerHTML = ies.length
-    ? `<table><tr><th>UF</th><th>Inscrição estadual</th><th>Situação</th><th>Tipo</th></tr>${ies.map(i=>`<tr><td>${esc(i.uf)}</td><td><b>${esc(i.numero)}</b></td><td>${esc(i.situacao)}</td><td>${esc(i.tipo)}</td></tr>`).join("")}</table>`
+    ? `<table><tr><th>UF</th><th>Inscrição estadual</th><th>Situação</th><th>Tipo</th></tr>${ies.map(i=>`<tr><td>${esc(i.uf)}</td><td><b>${esc(i.numero)}</b> <button type="button" class="cp" data-cp="val:${esc(i.numero)}">copiar</button></td><td>${esc(i.situacao)}</td><td>${esc(i.tipo)}</td></tr>`).join("")}</table>`
     : `<span class="tag">Nenhuma inscrição estadual retornada pelas bases</span>`;
   const q = encodeURIComponent(`inscrição municipal consulta prefeitura ${current.municipio||""} ${current.uf||""}`);
   $("im-help").innerHTML = `A inscrição municipal não existe em base pública nacional: cada prefeitura mantém a sua. ` +
@@ -357,6 +360,24 @@ document.addEventListener("change", e=>{
   e.target.closest(".f").classList.toggle("done", e.target.checked);
   progress();
   if (current){ current.conferidos = [...checked]; scheduleSave(); }
+});
+
+/* ---------- Copiar campo ---------- */
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    try{ const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; }
+    catch(e2){ return false; }
+  }
+}
+document.addEventListener("click", async e=>{
+  const b = e.target.closest && e.target.closest("[data-cp]"); if (!b) return;
+  const k = b.dataset.cp;
+  const v = String(k.startsWith("val:") ? k.slice(4) : (current && current[k]) || "");
+  const old = "copiar";
+  b.textContent = v ? ((await copyText(v)) ? "copiado ✓" : "falhou") : "vazio";
+  b.classList.toggle("ok", b.textContent.startsWith("copiado"));
+  setTimeout(()=>{ b.textContent = old; b.classList.remove("ok"); }, 1200);
 });
 
 /* ---------- Ações ---------- */
@@ -437,10 +458,10 @@ function persist(){
 function renderCliente(){
   if (!current) return;
   const f = [["clienteNome","Nome do cliente"],["clienteTel","Telefone do cliente"],["clienteZap","WhatsApp do cliente"]];
-  $("g-cli").innerHTML = f.map(([k,l])=>`<div class="f"><label><span>${l}</span></label><input type="text" value="${esc(current[k]||"")}" data-in="${k}"></div>`).join("")
+  $("g-cli").innerHTML = f.map(([k,l])=>`<div class="f"><label><span>${l}</span><button type="button" class="cp" data-cp="${k}">copiar</button></label><input type="text" value="${esc(current[k]||"")}" data-in="${k}"></div>`).join("")
     + `<div class="f"><label><span>Status do cadastro</span></label><select data-in="status">${STATUS.map(s=>`<option${current.status===s?" selected":""}>${s}</option>`).join("")}</select></div>`
-    + `<div class="f full"><label><span>Retorno da empresa / motivo</span></label><input type="text" value="${esc(current.motivo||"")}" data-in="motivo" placeholder="Ex.: aprovado com limite X; negado por pendência Y"></div>`
-    + `<div class="f full"><label><span>Observações</span></label><input type="text" value="${esc(current.obs||"")}" data-in="obs"></div>`;
+    + `<div class="f full"><label><span>Retorno da empresa / motivo</span><button type="button" class="cp" data-cp="motivo">copiar</button></label><input type="text" value="${esc(current.motivo||"")}" data-in="motivo" placeholder="Ex.: aprovado com limite X; negado por pendência Y"></div>`
+    + `<div class="f full"><label><span>Observações</span><button type="button" class="cp" data-cp="obs">copiar</button></label><input type="text" value="${esc(current.obs||"")}" data-in="obs"></div>`;
   setSaveNote(true);
 }
 function setSaveNote(ok){
