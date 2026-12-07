@@ -67,6 +67,9 @@ button.cp{padding:1px 8px;font-size:11px;border-radius:6px;color:var(--mut);marg
 button.cp.ok{color:var(--ok);border-color:var(--ok)}
 @keyframes flash{0%{color:var(--ok);font-weight:700}100%{color:var(--mut);font-weight:400}}
 .flash{animation:flash 1.2s ease-out}
+.f.empty input[type=text],.f.empty input[type=email]{border:2px solid #ff6a00;background:color-mix(in srgb,#ff6a00 16%,var(--bg))}
+.f.empty label>span:first-child{color:#ff6a00;font-weight:700}
+.f.empty input:focus{outline-color:#ff6a00}
 .hide{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -343,7 +346,11 @@ function render(){
   $("qsa").innerHTML = current.socios.length
     ? `<table><tr><th>Nome</th><th>Qualificação</th></tr>${current.socios.map(s=>`<tr><td>${esc(s.nome)}</td><td>${esc(s.qual)}</td></tr>`).join("")}</table>`
     : "<span class='tag'>Sem informação</span>";
+  markEmpty();
   progress();
+}
+function markEmpty(){
+  document.querySelectorAll("#out .f").forEach(f=>{ const i = f.querySelector("input[type=text],input[type=email]"); if (i) f.classList.toggle("empty", !i.value.trim()); });
 }
 function progress(){
   const keys = Object.values(FIELDS).flat().map(x=>x[0]);
@@ -354,6 +361,7 @@ function progress(){
 document.addEventListener("input", e=>{
   const k = e.target.dataset && e.target.dataset.in;
   if (k && current){ current[k] = e.target.value; scheduleSave(); }
+  if (k && e.target.tagName === "INPUT"){ const f = e.target.closest(".f"); if (f) f.classList.toggle("empty", !e.target.value.trim()); }
 });
 document.addEventListener("change", e=>{
   const k = e.target.dataset && e.target.dataset.chk;
