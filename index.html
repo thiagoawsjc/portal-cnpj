@@ -65,6 +65,8 @@ button.danger{color:var(--err)}
 .rt{display:flex;gap:8px;align-items:center}
 button.cp{padding:1px 8px;font-size:11px;border-radius:6px;color:var(--mut);margin-left:6px}
 button.cp.ok{color:var(--ok);border-color:var(--ok)}
+@keyframes flash{0%{color:var(--ok);font-weight:700}100%{color:var(--mut);font-weight:400}}
+.flash{animation:flash 1.2s ease-out}
 .hide{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -449,6 +451,11 @@ const nowIso = () => new Date().toISOString();
 const fmtDt = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
 const waNum = v => { const d = String(v||"").replace(/\D/g,""); return d.length===10||d.length===11 ? "55"+d : d; };
 function loadDb(){ try{ db = JSON.parse(localStorage.getItem(DBKEY)||"[]"); if(!Array.isArray(db)) db=[]; }catch(e){ db=[]; } }
+/* relê o banco gravado: evita que outra aba/janela aberta sobrescreva alterações */
+function syncDb(){
+  try{ const raw = localStorage.getItem(DBKEY); if (raw === null) return; const j = JSON.parse(raw); if (Array.isArray(j)) db = j; }catch(e){}
+}
+window.addEventListener("storage", e=>{ if (e.key===DBKEY){ syncDb(); renderDb(); setSaveNote(true); } });
 function persist(){
   let ok = true;
   try{ localStorage.setItem(DBKEY, JSON.stringify(db)); }catch(e){ ok = false; }
@@ -467,9 +474,11 @@ function renderCliente(){
 function setSaveNote(ok){
   if(!current) return;
   const saved = db.some(r=>r.id===cleanCnpj(current.cnpj));
-  $("st-hist").textContent = ok===false ? "⚠ Não consegui gravar neste navegador. Baixe o backup agora." : saved ? "✓ Salvo. Qualquer alteração é salva automaticamente." : "Qualquer alteração que você fizer será salva automaticamente.";
+  const el = $("st-hist"); el.classList.remove("flash"); void el.offsetWidth; if (ok!==false && saved) el.classList.add("flash");
+  el.textContent = ok===false ? "⚠ Não consegui gravar neste navegador. Baixe o backup agora." : saved ? "✓ Salvo. Qualquer alteração é salva automaticamente." : "Qualquer alteração que você fizer será salva automaticamente.";
 }
 function mergeExisting(c){
+  syncDb();
   const r = db.find(x=>x.id===c);
   if (!r) return "";
   for (const k of ["clienteNome","clienteTel","clienteZap","obs","motivo","status","email","im","ie","conferidos"]) if (r.dados[k]) current[k] = r.dados[k];
@@ -477,6 +486,7 @@ function mergeExisting(c){
 }
 function saveCadastro(auto){
   if (!current) return;
+  syncDb();
   const key = cleanCnpj(current.cnpj);
   let rec = db.find(r=>r.id===key);
   if (!rec){ rec = {id:key}; db.unshift(rec); }
@@ -538,6 +548,7 @@ function openRec(id){
   setStatus("Cadastro carregado do banco. Edite e salve de novo para registrar mudanças.", "ok");
 }
 function mergeImport(list){
+  syncDb();
   let add = 0, upd = 0;
   for (const r of list){
     if (!r || !r.id || !r.dados) continue;
@@ -564,6 +575,7 @@ $("dbt").addEventListener("click", e=>{
   const o = e.target.dataset && e.target.dataset.open, x = e.target.dataset && e.target.dataset.del;
   if (o) openRec(o);
   if (x){
+    syncDb();
     const r = db.find(v=>v.id===x);
     if (r && confirm(`Excluir ${r.dados.razao||fmtCnpj(x)} do banco? Isso não pode ser desfeito (baixe um backup antes, se precisar).`)){
       db = db.filter(v=>v.id!==x); persist(); renderDb();
@@ -572,6 +584,7 @@ $("dbt").addEventListener("click", e=>{
 });
 $("dbt").addEventListener("change", e=>{
   const id = e.target.dataset && e.target.dataset.st; if (!id) return;
+  syncDb();
   const r = db.find(x=>x.id===id); if (!r) return;
   r.status = e.target.value; r.dados.status = r.status;
   r.atualizado = nowIso();
