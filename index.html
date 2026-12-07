@@ -664,7 +664,7 @@ if (typeof module !== "undefined") module.exports = {validCnpj, cnpjDV, cleanCnp
 </script>
 <script type="module">
 /* Sincronização na nuvem (Firebase). Configure em firebase-config.js */
-import cfg from "./firebase-config.js";
+import cfg from "./firebase-config.js?v=2";
 const $ = id => document.getElementById(id);
 if (cfg) {
   const V = "10.14.1", B = "https://www.gstatic.com/firebasejs/" + V + "/";
