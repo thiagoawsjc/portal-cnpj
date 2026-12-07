@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal de Consulta de CNPJ</title>
+<script>
+try{var _t=localStorage.getItem("portal_theme"),_z=localStorage.getItem("portal_zoom");
+if(_t==="light"||_t==="dark")document.documentElement.setAttribute("data-theme",_t);
+if(_z)document.documentElement.style.setProperty("--z",_z);}catch(e){}
+</script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#dfe3e8;--ac:#0b6bcb;--ok:#13795b;--warn:#b54708;--err:#b42318}
+:root{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171c;--card:#1d2127;--tx:#e8eaed;--mut:#9aa3af;--bd:#333a44;--ac:#5aa9ff;--ok:#4cc9a0;--warn:#f0a35e;--err:#ff8b80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14171c;--card:#1d2127;--tx:#e8eaed;--mut:#9aa3af;--bd:#333a44;--ac:#5aa9ff;--ok:#4cc9a0;--warn:#f0a35e;--err:#ff8b80}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.prefs{display:flex;gap:6px;align-items:center}
+.prefs button{padding:5px 10px;font-size:14px}
+.prefs select{width:auto;padding:5px 8px}
+.prefs .z{min-width:44px;text-align:center;color:var(--mut);font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;zoom:var(--z,1);background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],input[type=email],input[type=password],select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus{outline:2px solid var(--ac);outline-offset:0}
+button{padding:9px 16px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+#cnpj{font-size:18px;letter-spacing:.04em;flex:1;min-width:220px}
+.msg{margin-top:10px;font-size:14px}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.f label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:3px}
+.f label span.chk{display:flex;gap:4px;align-items:center;cursor:pointer;user-select:none}
+.f.full{grid-column:1/-1}
+.f.done input[type=text],.f.done input[type=email]{border-color:var(--ok)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--bd);color:var(--mut)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.bad{color:var(--err);border-color:var(--err)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.bar{height:6px;background:var(--bd);border-radius:9px;overflow:hidden;margin:6px 0 0}
+.bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);padding:10px;border-radius:8px;max-height:300px;overflow:auto}
+details summary{cursor:pointer;color:var(--mut);font-size:13px}
+a{color:var(--ac)}
+.hist button{margin:2px 4px 2px 0;font-size:13px;padding:4px 9px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--bd)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;font-weight:600;color:var(--mut)}
+.tabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
+.chip{margin:0 6px 6px 0;padding:4px 11px;border-radius:99px;font-size:13px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);white-space:nowrap}
+.st.Aprovado{color:var(--ok);border-color:var(--ok)}.st.Negado{color:var(--err);border-color:var(--err)}.st.Em\ análise{color:var(--warn);border-color:var(--warn)}
+#dbt select{width:auto;padding:4px 6px;font-size:13px}
+#dbt td small{display:block;color:var(--mut)}
+button.sm{padding:3px 9px;font-size:12px;margin:0 4px 4px 0}
+button.danger{color:var(--err)}
+.hide{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Portal de Consulta de CNPJ</h1>
+    <div class="prefs" aria-label="Preferências de exibição">
+      <select id="theme" aria-label="Tema">
+        <option value="auto">Tema: automático</option>
+        <option value="light">Tema: claro</option>
+        <option value="dark">Tema: escuro</option>
+      </select>
+      <button id="fs-dn" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
+      <span class="z" id="fs-val">100%</span>
+      <button id="fs-up" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
+    </div>
+  </div>
+  <p class="sub">Digite o CNPJ, puxe os dados da Receita e das bases públicas, preencha os dados do cliente e registre o andamento de cada cadastro.</p>
+  <div class="tabs">
+    <button class="on" data-tab="new">Nova consulta</button>
+    <button data-tab="db" id="tab-db">Cadastros (0)</button>
+  </div>
+  <div id="view-new">
+
+  <div class="card">
+    <div class="row">
+      <input id="cnpj" type="text" inputmode="text" autocomplete="off" placeholder="00.000.000/0000-00" maxlength="18" aria-label="CNPJ">
+      <button class="p" id="go">Consultar</button>
+      <button id="clear">Limpar</button>
+    </div>
+    <div id="status" class="msg" role="status"></div>
+    <div class="hist" id="hist"></div>
+    <details style="margin-top:10px">
+      <summary>Opcional: chave da API CNPJá (traz inscrição estadual atualizada direto do CCC)</summary>
+      <div class="row" style="margin-top:8px">
+        <input id="key" type="password" placeholder="Chave da API CNPJá (fica só neste navegador)" autocomplete="off" style="flex:1;min-width:260px">
+        <button id="savekey">Salvar chave</button>
+      </div>
+      <p class="sub" style="margin:6px 0 0;font-size:13px">Sem chave, o portal usa as bases públicas gratuitas, que nem sempre trazem a inscrição estadual.</p>
+    </details>
+  </div>
+
+  <div id="out" class="hide">
+    <div class="card">
+      <h2>Cliente e andamento do cadastro</h2>
+      <div class="grid" id="g-cli"></div>
+      <div id="st-hist" class="sub" style="margin:10px 0 0;font-size:13px"></div>
+      <div class="row" style="margin-top:12px"><button class="p" id="b-save">Salvar no banco de cadastros</button></div>
+    </div>
+    <div class="card">
+      <h2>Progresso da conferência</h2>
+      <div id="prog">0 de 0 campos conferidos</div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+
+    <div class="card"><h2>Dados cadastrais</h2><div class="grid" id="g-cad"></div></div>
+    <div class="card"><h2>Endereço</h2><div class="grid" id="g-end"></div></div>
+    <div class="card"><h2>Contato</h2><div class="grid" id="g-con"></div></div>
+    <div class="card">
+      <h2>Inscrições</h2>
+      <div class="grid" id="g-ins"></div>
+      <div id="ie-list" style="margin-top:12px"></div>
+      <p class="sub" id="im-help" style="margin:10px 0 0;font-size:13px"></p>
+    </div>
+    <div class="card"><h2>Atividades (CNAE)</h2><div id="cnae"></div></div>
+    <div class="card"><h2>Quadro societário</h2><div id="qsa"></div></div>
+
+    <div class="card">
+      <h2>Exportar</h2>
+      <div class="row">
+        <button class="p" id="b-csv">Baixar CSV</button>
+        <button id="b-json">Baixar JSON</button>
+        <button id="b-copy">Copiar JSON</button>
+      </div>
+      <details style="margin-top:12px"><summary>Resposta bruta das fontes</summary><pre id="raw"></pre></details>
+    </div>
+  </div>
+  </div>
+
+  <div id="view-db" class="hide">
+    <div id="dbwarn" class="card msg err hide">Não consegui gravar neste navegador (armazenamento bloqueado ou cheio). Baixe o backup agora para não perder os cadastros.</div>
+    <div class="card">
+      <h2>Banco de cadastros</h2>
+      <div id="chips"></div>
+      <input id="q" type="text" placeholder="Buscar por empresa, CNPJ, cliente, telefone, observação…">
+      <div style="overflow-x:auto;margin-top:12px"><table id="dbt"></table></div>
+    </div>
+    <div class="card">
+      <h2>Backup e planilha</h2>
+      <div class="row">
+        <button class="p" id="bk-json">Baixar backup (JSON)</button>
+        <button id="bk-csv">Baixar planilha (CSV)</button>
+        <button id="bk-imp">Importar backup…</button>
+        <input type="file" id="bk-file" accept=".json,application/json" class="hide">
+      </div>
+      <p class="sub" id="lastbk" style="margin:10px 0 0;font-size:13px"></p>
+      <p class="sub" style="margin:6px 0 0;font-size:13px">Os cadastros ficam salvos neste navegador, neste computador. Se você limpar os dados do navegador ou abrir o arquivo em outro lugar, eles não vão junto: por isso, baixe o backup com frequência e importe onde precisar.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- CNPJ (numérico e alfanumérico) ---------- */
+function cleanCnpj(v){ return String(v||"").toUpperCase().replace(/[^0-9A-Z]/g,""); }
+function cnpjDV(base){
+  const val = ch => ch.charCodeAt(0) - 48;
+  const calc = (s, w) => { let t = 0; for (let i=0;i<w.length;i++) t += val(s[i]) * w[i]; const r = t % 11; return r < 2 ? 0 : 11 - r; };
+  const d1 = calc(base, [5,4,3,2,9,8,7,6,5,4,3,2]);
+  const d2 = calc(base + d1, [6,5,4,3,2,9,8,7,6,5,4,3,2]);
+  return "" + d1 + d2;
+}
+function validCnpj(raw){
+  const c = cleanCnpj(raw);
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(c)) return false;
+  if (/^(.)\1{13}$/.test(c)) return false;
+  return cnpjDV(c.slice(0,12)) === c.slice(12);
+}
+function fmtCnpj(raw){
+  const c = cleanCnpj(raw);
+  if (c.length !== 14) return c;
+  return `${c.slice(0,2)}.${c.slice(2,5)}.${c.slice(5,8)}/${c.slice(8,12)}-${c.slice(12)}`;
+}
+function maskInput(v){
+  const c = cleanCnpj(v).slice(0,14);
+  let o = c.slice(0,2);
+  if (c.length>2) o += "." + c.slice(2,5);
+  if (c.length>5) o += "." + c.slice(5,8);
+  if (c.length>8) o += "/" + c.slice(8,12);
+  if (c.length>12) o += "-" + c.slice(12);
+  return o;
+}
+
+/* ---------- Normalização das fontes ---------- */
+const fmtDate = d => { if(!d) return ""; const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d); };
+const fmtMoney = n => (n===null||n===undefined||n==="") ? "" : Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const fmtCep = c => { const d=String(c||"").replace(/\D/g,""); return d.length===8 ? d.slice(0,5)+"-"+d.slice(5) : String(c||""); };
+
+function fromBrasilApi(b){
+  const phone = b.ddd_telefone_1 || "";
+  return {
+    cnpj: b.cnpj,
+    razao: b.razao_social, fantasia: b.nome_fantasia,
+    situacao: b.descricao_situacao_cadastral, dataSituacao: fmtDate(b.data_situacao_cadastral),
+    abertura: fmtDate(b.data_inicio_atividade),
+    natureza: b.natureza_juridica, porte: b.porte || b.descricao_porte,
+    capital: fmtMoney(b.capital_social),
+    tipo: b.descricao_identificador_matriz_filial,
+    simples: b.opcao_pelo_simples===true ? "Optante pelo Simples" : b.opcao_pelo_simples===false ? "Não optante" : "",
+    mei: b.opcao_pelo_mei===true ? "MEI" : "",
+    logradouro: [b.descricao_tipo_de_logradouro, b.logradouro].filter(Boolean).join(" "),
+    numero: b.numero, complemento: b.complemento, bairro: b.bairro,
+    cep: fmtCep(b.cep), municipio: b.municipio, uf: b.uf, ibge: b.codigo_municipio_ibge,
+    telefone: phone, emailReceita: (b.email||"").toLowerCase(),
+    cnaePrincipal: b.cnae_fiscal ? `${b.cnae_fiscal} - ${b.cnae_fiscal_descricao||""}` : "",
+    cnaes: (b.cnaes_secundarios||[]).filter(x=>x.codigo).map(x=>`${x.codigo} - ${x.descricao||""}`),
+    socios: (b.qsa||[]).map(s=>({nome:s.nome_socio, qual:s.qualificacao_socio})),
+    ies: []
+  };
+}
+function fromOpenCnpja(o){
+  const a = o.address||{}, c = o.company||{};
+  const ph = (o.phones||[])[0];
+  return {
+    cnpj: o.taxId,
+    razao: c.name, fantasia: o.alias,
+    situacao: o.status && o.status.text, dataSituacao: fmtDate(o.statusDate),
+    abertura: fmtDate(o.founded),
+    natureza: c.nature && c.nature.text, porte: c.size && c.size.text,
+    capital: fmtMoney(c.equity),
+    tipo: o.head===true ? "MATRIZ" : o.head===false ? "FILIAL" : "",
+    simples: c.simples && c.simples.optant===true ? "Optante pelo Simples" : c.simples && c.simples.optant===false ? "Não optante" : "",
+    mei: c.simei && c.simei.optant ? "MEI" : "",
+    logradouro: a.street, numero: a.number, complemento: a.details, bairro: a.district,
+    cep: fmtCep(a.zip), municipio: a.city, uf: a.state, ibge: a.municipality,
+    telefone: ph ? `${ph.area||""}${ph.number||""}` : "", emailReceita: ((o.emails||[])[0]||{}).address || "",
+    cnaePrincipal: o.mainActivity ? `${o.mainActivity.id} - ${o.mainActivity.text}` : "",
+    cnaes: (o.sideActivities||[]).map(x=>`${x.id} - ${x.text}`),
+    socios: (c.members||[]).map(m=>({nome:m.person && m.person.name, qual:m.role && m.role.text})),
+    ies: extractIes(o)
+  };
+}
+function extractIes(o){
+  const out = [];
+  const take = (arr) => (arr||[]).forEach(r => {
+    if (!r) return;
+    out.push({
+      numero: r.number || r.numero || "",
+      uf: r.state || r.uf || "",
+      situacao: (r.status && (r.status.text || r.status.label)) || (r.enabled===true ? "Habilitada" : r.enabled===false ? "Não habilitada" : ""),
+      tipo: (r.type && (r.type.text || r.type.label)) || ""
+    });
+  });
+  take(o.registrations);
+  const sr = o.stateRegistry;
+  if (sr) take(Array.isArray(sr) ? sr : (sr.registrations || sr.items || []));
+  return out.filter(x => x.numero);
+}
+
+/* ---------- Consulta ---------- */
+async function getJson(url, headers, ms=15000){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms);
+  try{
+    const r = await fetch(url, {headers: headers||{}, signal: ctl.signal});
+    const text = await r.text(); let j = null; try{ j = JSON.parse(text);}catch(e){}
+    return {ok:r.ok, status:r.status, json:j};
+  } finally { clearTimeout(t); }
+}
+async function consulta(cnpj){
+  const key = (localStorage.getItem("cnpja_key")||"").trim();
+  const jobs = [
+    getJson(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`).catch(e=>({ok:false,status:0,err:e})),
+    key
+      ? getJson(`https://api.cnpja.com/v2/establishments/${cnpj}?expand=stateRegistry`, {Authorization:key}).catch(e=>({ok:false,status:0,err:e}))
+      : getJson(`https://open.cnpja.com/office/${cnpj}`).catch(e=>({ok:false,status:0,err:e}))
+  ];
+  const [br, cj] = await Promise.all(jobs);
+  const raw = {brasilapi: br.json, cnpja: cj.json};
+  let d = null;
+  if (br.ok && br.json) d = fromBrasilApi(br.json);
+  const dj = (cj.ok && cj.json) ? fromOpenCnpja(cj.json) : null;
+  if (!d && dj) d = dj;
+  else if (d && dj){
+    // completa lacunas da fonte principal com a secundária
+    for (const k of Object.keys(dj)) if (Array.isArray(dj[k])) { if (!d[k] || !d[k].length) d[k] = dj[k]; } else if (!d[k]) d[k] = dj[k];
+    d.ies = dj.ies;
+  }
+  const notes = [];
+  if (br.status===404 && (!cj.ok)) notes.push("CNPJ não encontrado nas bases.");
+  if (!br.ok && br.status===0) notes.push("BrasilAPI inacessível.");
+  if (!cj.ok && cj.status===429) notes.push("Limite da CNPJá atingido (aguarde 1 minuto para ver as inscrições).");
+  if (!cj.ok && cj.status===0) notes.push("CNPJá inacessível.");
+  if (key && cj.status===401) notes.push("Chave da CNPJá recusada.");
+  return {d, raw, notes};
+}
+
+/* ---------- Render ---------- */
+let current = null; // dados atuais
+const checked = new Set();
+const FIELDS = {
+  "g-cad": [["cnpj","CNPJ"],["razao","Razão social"],["fantasia","Nome fantasia"],["situacao","Situação cadastral"],["dataSituacao","Data da situação"],["abertura","Data de abertura"],["tipo","Matriz / Filial"],["natureza","Natureza jurídica"],["porte","Porte"],["capital","Capital social"],["simples","Simples Nacional"],["mei","MEI"]],
+  "g-end": [["logradouro","Logradouro",1],["numero","Número"],["complemento","Complemento"],["bairro","Bairro"],["cep","CEP"],["municipio","Município"],["uf","UF"],["ibge","Código IBGE do município"]],
+  "g-con": [["telefone","Telefone"],["emailReceita","E-mail na Receita (referência)"],["email","E-mail para cadastro","email"]],
+  "g-ins": [["ie","Inscrição estadual"],["im","Inscrição municipal"]]
+};
+function fieldHtml(k, label, flag){
+  const v = current[k] ?? "";
+  const full = flag===1 ? " full" : "";
+  const type = flag==="email" ? "email" : "text";
+  return `<div class="f${full}${checked.has(k)?" done":""}" data-k="${k}">
+    <label><span>${esc(label)}</span><span class="chk"><input type="checkbox" ${checked.has(k)?"checked":""} data-chk="${k}"> conferido</span></label>
+    <input type="${type}" value="${esc(v)}" data-in="${k}"></div>`;
+}
+function render(){
+  renderCliente();
+  for (const [gid, list] of Object.entries(FIELDS)) $(gid).innerHTML = list.map(([k,l,f])=>fieldHtml(k,l,f)).join("");
+  const ies = current.ies||[];
+  $("ie-list").innerHTML = ies.length
+    ? `<table><tr><th>UF</th><th>Inscrição estadual</th><th>Situação</th><th>Tipo</th></tr>${ies.map(i=>`<tr><td>${esc(i.uf)}</td><td><b>${esc(i.numero)}</b></td><td>${esc(i.situacao)}</td><td>${esc(i.tipo)}</td></tr>`).join("")}</table>`
+    : `<span class="tag">Nenhuma inscrição estadual retornada pelas bases</span>`;
+  const q = encodeURIComponent(`inscrição municipal consulta prefeitura ${current.municipio||""} ${current.uf||""}`);
+  $("im-help").innerHTML = `A inscrição municipal não existe em base pública nacional: cada prefeitura mantém a sua. ` +
+    `<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Buscar o portal da prefeitura de ${esc(current.municipio||"–")}</a> ` +
+    `e digite o número no campo acima. A inscrição estadual também pode ser conferida no <a href="http://www.sintegra.gov.br/" target="_blank" rel="noopener">Sintegra</a>.`;
+  $("cnae").innerHTML = current.cnaePrincipal
+    ? `<p style="margin:0 0 8px"><span class="tag ok">Principal</span> ${esc(current.cnaePrincipal)}</p>` +
+      (current.cnaes.length ? `<details><summary>${current.cnaes.length} atividades secundárias</summary><table>${current.cnaes.map(c=>`<tr><td>${esc(c)}</td></tr>`).join("")}</table></details>` : "")
+    : "<span class='tag'>Sem informação</span>";
+  $("qsa").innerHTML = current.socios.length
+    ? `<table><tr><th>Nome</th><th>Qualificação</th></tr>${current.socios.map(s=>`<tr><td>${esc(s.nome)}</td><td>${esc(s.qual)}</td></tr>`).join("")}</table>`
+    : "<span class='tag'>Sem informação</span>";
+  progress();
+}
+function progress(){
+  const keys = Object.values(FIELDS).flat().map(x=>x[0]);
+  const n = keys.filter(k=>checked.has(k)).length;
+  $("prog").textContent = `${n} de ${keys.length} campos conferidos`;
+  $("bar").style.width = (100*n/keys.length)+"%";
+}
+document.addEventListener("input", e=>{
+  const k = e.target.dataset && e.target.dataset.in;
+  if (k && current) current[k] = e.target.value;
+});
+document.addEventListener("change", e=>{
+  const k = e.target.dataset && e.target.dataset.chk;
+  if (!k) return;
+  e.target.checked ? checked.add(k) : checked.delete(k);
+  e.target.closest(".f").classList.toggle("done", e.target.checked);
+  progress();
+});
+
+/* ---------- Ações ---------- */
+function setStatus(t, cls){ const s=$("status"); s.textContent=t||""; s.className="msg "+(cls||""); }
+async function run(){
+  const c = cleanCnpj($("cnpj").value);
+  if (!validCnpj(c)) { setStatus("CNPJ inválido: confira os dígitos (o dígito verificador não bate).", "err"); return; }
+  $("go").disabled = true; setStatus("Consultando…");
+  try{
+    const {d, raw, notes} = await consulta(c);
+    if (!d){ setStatus((notes.join(" ")||"Não foi possível obter os dados agora.")+" Tente de novo em instantes.", "err"); return; }
+    current = Object.assign({email:"", im:"", ie:"", clienteNome:"", clienteTel:"", clienteZap:"", obs:"", motivo:"", status:"Pendente"}, d);
+    current.cnpj = fmtCnpj(c);
+    if (current.ies.length === 1) current.ie = current.ies[0].numero;
+    else if (current.ies.length > 1){
+      const home = current.ies.find(i=>i.uf===current.uf); if (home) current.ie = home.numero;
+    }
+    const ex = mergeExisting(c); if (ex) notes.push(ex);
+    checked.clear(); render();
+    $("raw").textContent = JSON.stringify(raw, null, 2);
+    $("out").classList.remove("hide");
+    setStatus(notes.length ? notes.join(" ") : "Dados carregados.", notes.length ? "warn" : "ok");
+    saveHist(c, current.razao);
+  } catch(e){ setStatus("Erro na consulta: "+e.message, "err"); }
+  finally { $("go").disabled = false; }
+}
+function saveHist(c, nome){
+  try{
+    let h = JSON.parse(localStorage.getItem("cnpj_hist")||"[]").filter(x=>x.c!==c);
+    h.unshift({c, n:nome||""}); h = h.slice(0,8);
+    localStorage.setItem("cnpj_hist", JSON.stringify(h));
+  }catch(e){}
+  showHist();
+}
+function showHist(){
+  let h=[]; try{ h = JSON.parse(localStorage.getItem("cnpj_hist")||"[]"); }catch(e){}
+  $("hist").innerHTML = h.length ? `<div style="margin-top:10px;font-size:12px;color:var(--mut)">Recentes</div>` + h.map(x=>`<button data-h="${esc(x.c)}" title="${esc(x.n)}">${esc(fmtCnpj(x.c))}</button>`).join("") : "";
+}
+function exportObj(){
+  const o = {...current, ies:undefined, inscricoes_estaduais: current.ies, cnaes_secundarios: current.cnaes, socios: current.socios, conferidos: [...checked]};
+  delete o.cnaes; delete o.ies; return o;
+}
+function download(name, text, mime){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const csvCell = v => `"${String(v??"").replace(/"/g,'""')}"`;
+$("go").onclick = run;
+$("cnpj").addEventListener("keydown", e=>{ if(e.key==="Enter") run(); });
+$("cnpj").addEventListener("input", e=>{ e.target.value = maskInput(e.target.value); });
+$("clear").onclick = ()=>{ $("cnpj").value=""; $("out").classList.add("hide"); current=null; setStatus(""); $("cnpj").focus(); };
+$("hist").addEventListener("click", e=>{ const h=e.target.dataset && e.target.dataset.h; if(h){ $("cnpj").value=maskInput(h); run(); }});
+$("savekey").onclick = ()=>{ try{ localStorage.setItem("cnpja_key", $("key").value.trim()); setStatus($("key").value.trim() ? "Chave salva neste navegador." : "Chave removida.", "ok"); }catch(e){ setStatus("Não foi possível salvar a chave.", "err"); } };
+$("b-json").onclick = ()=>{ if(current) download(`cnpj-${cleanCnpj(current.cnpj)}.json`, JSON.stringify(exportObj(),null,2), "application/json"); };
+$("b-copy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(JSON.stringify(exportObj(),null,2)); setStatus("JSON copiado.","ok"); }catch(e){ setStatus("Não consegui copiar; use Baixar JSON.","warn"); } };
+$("b-csv").onclick = ()=>{
+  if(!current) return;
+  const o = exportObj();
+  const flat = {...o, inscricoes_estaduais:(o.inscricoes_estaduais||[]).map(i=>`${i.uf}:${i.numero}`).join(" | "), cnaes_secundarios:(o.cnaes_secundarios||[]).join(" | "), socios:(o.socios||[]).map(s=>`${s.nome} (${s.qual})`).join(" | "), conferidos:(o.conferidos||[]).join(" ")};
+  const ks = Object.keys(flat);
+  download(`cnpj-${cleanCnpj(current.cnpj)}.csv`, "﻿"+ks.map(csvCell).join(";")+"\n"+ks.map(k=>csvCell(flat[k])).join(";"), "text/csv");
+};
+/* ---------- Banco de cadastros ---------- */
+const DBKEY = "cnpj_db_v1", BKKEY = "cnpj_db_lastbackup";
+const STATUS = ["Pendente","Em análise","Aprovado","Negado"];
+let db = [], fStatus = "Todos", fText = "";
+const nowIso = () => new Date().toISOString();
+const fmtDt = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
+const waNum = v => { const d = String(v||"").replace(/\D/g,""); return d.length===10||d.length===11 ? "55"+d : d; };
+function loadDb(){ try{ db = JSON.parse(localStorage.getItem(DBKEY)||"[]"); if(!Array.isArray(db)) db=[]; }catch(e){ db=[]; } }
+function persist(){
+  let ok = true;
+  try{ localStorage.setItem(DBKEY, JSON.stringify(db)); }catch(e){ ok = false; }
+  $("dbwarn").classList.toggle("hide", ok);
+  return ok;
+}
+function renderCliente(){
+  if (!current) return;
+  const f = [["clienteNome","Nome do cliente"],["clienteTel","Telefone do cliente"],["clienteZap","WhatsApp do cliente"]];
+  $("g-cli").innerHTML = f.map(([k,l])=>`<div class="f"><label><span>${l}</span></label><input type="text" value="${esc(current[k]||"")}" data-in="${k}"></div>`).join("")
+    + `<div class="f"><label><span>Status do cadastro</span></label><select data-in="status">${STATUS.map(s=>`<option${current.status===s?" selected":""}>${s}</option>`).join("")}</select></div>`
+    + `<div class="f full"><label><span>Retorno da empresa / motivo</span></label><input type="text" value="${esc(current.motivo||"")}" data-in="motivo" placeholder="Ex.: aprovado com limite X; negado por pendência Y"></div>`
+    + `<div class="f full"><label><span>Observações</span></label><input type="text" value="${esc(current.obs||"")}" data-in="obs"></div>`;
+  const r = db.find(x=>x.id===cleanCnpj(current.cnpj));
+  $("st-hist").innerHTML = r && r.hist.length
+    ? "Histórico: " + r.hist.map(h=>`<span class="st ${esc(h.s)}">${esc(h.s)}</span> ${esc(fmtDt(h.d))}${h.m?" – "+esc(h.m):""}`).join(" → ")
+    : "Ainda não salvo no banco.";
+}
+function mergeExisting(c){
+  const r = db.find(x=>x.id===c);
+  if (!r) return "";
+  for (const k of ["clienteNome","clienteTel","clienteZap","obs","motivo","status","email","im","ie"]) if (r.dados[k]) current[k] = r.dados[k];
+  return `Este CNPJ já está no banco (status: ${r.status}). Dados do cliente e inscrições preenchidas por você foram mantidos.`;
+}
+function saveCadastro(){
+  if (!current) return;
+  const key = cleanCnpj(current.cnpj);
+  if (!current.clienteNome && !current.clienteTel && !current.clienteZap && !confirm("Nenhum dado do cliente foi preenchido. Salvar assim mesmo?")) return;
+  let rec = db.find(r=>r.id===key);
+  const st = current.status || "Pendente", mot = current.motivo || "";
+  if (!rec){ rec = {id:key, criado:nowIso(), hist:[]}; db.unshift(rec); }
+  const last = rec.hist[rec.hist.length-1];
+  if (!last || last.s!==st || (last.m||"")!==mot) rec.hist.push({s:st, d:nowIso(), m:mot});
+  rec.atualizado = nowIso(); rec.status = st; rec.dados = JSON.parse(JSON.stringify(current));
+  const ok = persist(); renderDb(); renderCliente();
+  setStatus(ok ? `Cadastro salvo. ${db.length} no banco.` : "Salvo só nesta sessão: o navegador não deixou gravar. Baixe o backup.", ok ? "ok" : "err");
+}
+function rowMatches(r){
+  if (fStatus!=="Todos" && r.status!==fStatus) return false;
+  if (!fText) return true;
+  const d = r.dados;
+  return [d.razao,d.fantasia,d.cnpj,d.clienteNome,d.clienteTel,d.clienteZap,d.obs,d.motivo,d.ie,d.im,d.municipio,d.email].join(" ").toLowerCase().includes(fText.toLowerCase());
+}
+function renderDb(){
+  $("tab-db").textContent = `Cadastros (${db.length})`;
+  $("chips").innerHTML = [["Todos",db.length], ...STATUS.map(s=>[s, db.filter(r=>r.status===s).length])]
+    .map(([s,n])=>`<button class="chip${fStatus===s?" on":""}" data-fs="${esc(s)}">${esc(s)} (${n})</button>`).join("");
+  const rows = db.filter(rowMatches).sort((a,b)=>String(b.atualizado).localeCompare(String(a.atualizado)));
+  $("dbt").innerHTML = rows.length
+    ? `<tr><th>Empresa</th><th>Cliente</th><th>Contato</th><th>IE / IM</th><th>Status</th><th></th></tr>` + rows.map(r=>{
+        const d = r.dados, last = r.hist[r.hist.length-1]||{};
+        const wa = d.clienteZap ? `<a href="https://wa.me/${waNum(d.clienteZap)}" target="_blank" rel="noopener">WhatsApp ${esc(d.clienteZap)}</a>` : "";
+        return `<tr>
+          <td><b>${esc(d.razao||"")}</b><small>${esc(fmtCnpj(r.id))} · ${esc(d.municipio||"")}${d.uf?"/"+esc(d.uf):""}</small></td>
+          <td>${esc(d.clienteNome||"")}${d.obs?`<small>${esc(d.obs)}</small>`:""}</td>
+          <td>${d.clienteTel?esc(d.clienteTel):""}<small>${wa}</small></td>
+          <td>${esc(d.ie||"–")}<small>IM: ${esc(d.im||"–")}</small></td>
+          <td><select data-st="${esc(r.id)}">${STATUS.map(s=>`<option${r.status===s?" selected":""}>${s}</option>`).join("")}</select>
+              <small>${esc(fmtDt(last.d))}${last.m?" – "+esc(last.m):""}</small></td>
+          <td><button class="sm" data-open="${esc(r.id)}">Abrir</button><button class="sm danger" data-del="${esc(r.id)}">Excluir</button></td></tr>`;
+      }).join("")
+    : `<tr><td>${db.length ? "Nada encontrado com esse filtro." : "Nenhum cadastro salvo ainda. Faça uma consulta e clique em “Salvar no banco de cadastros”."}</td></tr>`;
+  const bk = (()=>{ try{ return localStorage.getItem(BKKEY); }catch(e){ return null; } })();
+  $("lastbk").textContent = bk ? "Último backup baixado: " + fmtDt(bk) : "Nenhum backup baixado ainda.";
+}
+function showTab(t){
+  $("view-new").classList.toggle("hide", t!=="new");
+  $("view-db").classList.toggle("hide", t!=="db");
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  if (t==="db") renderDb();
+}
+function openRec(id){
+  const r = db.find(x=>x.id===id); if (!r) return;
+  current = JSON.parse(JSON.stringify(r.dados)); checked.clear();
+  $("cnpj").value = maskInput(id); render();
+  $("raw").textContent = "(carregado do banco; clique em Consultar para atualizar os dados da Receita)";
+  $("out").classList.remove("hide"); showTab("new");
+  setStatus("Cadastro carregado do banco. Edite e salve de novo para registrar mudanças.", "ok");
+}
+function mergeImport(list){
+  let add = 0, upd = 0;
+  for (const r of list){
+    if (!r || !r.id || !r.dados) continue;
+    const i = db.findIndex(x=>x.id===r.id);
+    if (i<0){ db.push(r); add++; }
+    else if (String(r.atualizado) > String(db[i].atualizado)){ db[i] = r; upd++; }
+  }
+  return {add, upd};
+}
+function dbCsv(){
+  const cols = ["CNPJ","Razão social","Nome fantasia","Status","Data do status","Retorno / motivo","Cliente","Telefone","WhatsApp","E-mail","Inscrição estadual","Inscrição municipal","Município","UF","Logradouro","Número","CEP","Observações","Criado em","Atualizado em","Histórico de status"];
+  const lines = db.map(r=>{
+    const d = r.dados, last = r.hist[r.hist.length-1]||{};
+    return [fmtCnpj(r.id), d.razao, d.fantasia, r.status, fmtDt(last.d), last.m||"", d.clienteNome, d.clienteTel, d.clienteZap, d.email, d.ie, d.im, d.municipio, d.uf, d.logradouro, d.numero, d.cep, d.obs, fmtDt(r.criado), fmtDt(r.atualizado),
+      r.hist.map(h=>`${h.s} ${fmtDt(h.d)}${h.m?" ("+h.m+")":""}`).join(" > ")].map(csvCell).join(";");
+  });
+  return "﻿" + cols.map(csvCell).join(";") + "\n" + lines.join("\n");
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+$("b-save").onclick = saveCadastro;
+document.querySelector(".tabs").addEventListener("click", e=>{ const t = e.target.dataset && e.target.dataset.tab; if (t) showTab(t); });
+$("q").addEventListener("input", e=>{ fText = e.target.value; renderDb(); });
+$("chips").addEventListener("click", e=>{ const s = e.target.dataset && e.target.dataset.fs; if (s){ fStatus = s; renderDb(); } });
+$("dbt").addEventListener("click", e=>{
+  const o = e.target.dataset && e.target.dataset.open, x = e.target.dataset && e.target.dataset.del;
+  if (o) openRec(o);
+  if (x){
+    const r = db.find(v=>v.id===x);
+    if (r && confirm(`Excluir ${r.dados.razao||fmtCnpj(x)} do banco? Isso não pode ser desfeito (baixe um backup antes, se precisar).`)){
+      db = db.filter(v=>v.id!==x); persist(); renderDb();
+    }
+  }
+});
+$("dbt").addEventListener("change", e=>{
+  const id = e.target.dataset && e.target.dataset.st; if (!id) return;
+  const r = db.find(x=>x.id===id); if (!r) return;
+  r.status = e.target.value; r.dados.status = r.status;
+  r.hist.push({s:r.status, d:nowIso(), m:""}); r.atualizado = nowIso();
+  persist(); renderDb();
+});
+$("bk-json").onclick = ()=>{
+  download(`backup-cadastros-${stamp()}.json`, JSON.stringify({versao:1, exportado:nowIso(), cadastros:db}, null, 2), "application/json");
+  try{ localStorage.setItem(BKKEY, nowIso()); }catch(e){} renderDb();
+};
+$("bk-csv").onclick = ()=> download(`cadastros-${stamp()}.csv`, dbCsv(), "text/csv");
+$("bk-imp").onclick = ()=> $("bk-file").click();
+$("bk-file").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    const {add, upd} = mergeImport(Array.isArray(j) ? j : j.cadastros || []);
+    persist(); renderDb(); alert(`Backup importado: ${add} novos, ${upd} atualizados.`);
+  }catch(err){ alert("Arquivo inválido: não consegui ler esse backup."); }
+  e.target.value = "";
+});
+try{ $("key").value = localStorage.getItem("cnpja_key")||""; }catch(e){}
+/* ---------- Tema e tamanho da letra ---------- */
+const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5, 1.75];
+function getZoomIdx(){ let z = 1; try{ z = parseFloat(localStorage.getItem("portal_zoom")) || 1; }catch(e){} const i = ZOOMS.indexOf(z); return i < 0 ? 1 : i; }
+function applyZoom(i){
+  i = Math.max(0, Math.min(ZOOMS.length-1, i));
+  document.documentElement.style.setProperty("--z", ZOOMS[i]);
+  $("fs-val").textContent = Math.round(ZOOMS[i]*100) + "%";
+  $("fs-dn").disabled = i === 0; $("fs-up").disabled = i === ZOOMS.length-1;
+  try{ localStorage.setItem("portal_zoom", ZOOMS[i]); }catch(e){}
+}
+function applyTheme(t){
+  if (t==="light"||t==="dark") document.documentElement.setAttribute("data-theme", t);
+  else document.documentElement.removeAttribute("data-theme");
+  try{ localStorage.setItem("portal_theme", t); }catch(e){}
+}
+$("fs-dn").onclick = ()=> applyZoom(getZoomIdx()-1);
+$("fs-up").onclick = ()=> applyZoom(getZoomIdx()+1);
+$("theme").onchange = e=> applyTheme(e.target.value);
+try{ $("theme").value = localStorage.getItem("portal_theme") || "auto"; }catch(e){}
+applyZoom(getZoomIdx());
+
+loadDb(); renderDb(); showHist();
+/* exporta para testes em Node */
+if (typeof module !== "undefined") module.exports = {validCnpj, cnpjDV, cleanCnpj, fromBrasilApi, fromOpenCnpja, extractIes, maskInput, fmtCnpj, waNum, mergeImport, dbCsv, getDb:()=>db, setDb:v=>{db=v;}};
+</script>
+</body>
+</html>
